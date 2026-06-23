@@ -1,0 +1,211 @@
+<h2 class="sr-only">Editable customer and admin journey map for Lush Lash Atelier in brand colours — click any step to add a comment or suggested change</h2>
+<div style="font-family:Georgia,serif; text-align:center; padding:18px 16px; background:#1C1714; border-radius:var(--border-radius-lg); margin-bottom:14px;">
+<div style="font-size:11px; letter-spacing:0.22em; text-transform:uppercase; color:#D4A574; margin-bottom:4px;">Lush Lash Atelier</div>
+<div style="font-size:20px; color:#F5E6D3; font-weight:500;">Customer & admin journey</div>
+<div style="font-size:11px; color:#D4A574; margin-top:6px;">Click any step to leave a comment or suggestion</div>
+</div>
+
+<div id="board"></div>
+
+<div style="display:flex; gap:8px; margin-top:1.5rem;">
+<button onclick="exportNotes()" style="background:#8B3A52; color:#F5E6D3; border:none;">Export all comments ↗</button>
+<button onclick="clearAllNotes()" style="background:transparent; border:0.5px solid #C98DA0; color:#8B3A52;">Clear all comments</button>
+</div>
+
+<script>
+const sections = [
+  { label: 'Discovery & booking', color: 'rose' },
+  { label: 'Payment & confirmation', color: 'gold' },
+  { label: 'Admin & follow-up', color: 'plum' },
+  { label: 'In-studio experience', color: 'rose' },
+  { label: 'CRM workflow', color: 'deep' }
+];
+
+const steps = [
+  { id: 'discovery', section: 0, title: 'Discovery channels', sub: 'Instagram, Facebook, Google, word of mouth, passing by' },
+  { id: 'visit', section: 0, title: 'Visits website or walks in', sub: 'Online or in-person entry point' },
+  { id: 'form', section: 0, title: 'Fills booking form / speaks to staff', sub: 'Service, date, station selected' },
+  { id: 'pay', section: 1, title: 'Pays via Paystack, or in person', sub: 'Card, bank transfer, cash, or transfer' },
+  { id: 'receipt', section: 1, title: 'Gets Paystack receipt + LLA confirmation', sub: 'Two separate emails, online bookings only' },
+  { id: 'alert', section: 2, title: 'Owner gets email alert', sub: 'Same booking details, every path' },
+  { id: 'admin', section: 2, title: 'Logs into admin', sub: 'Sees overview, pricing, all bookings' },
+  { id: 'manage', section: 2, title: 'Manages booking', sub: 'Confirms automatically if paid online' },
+  { id: 'confirm', section: 2, title: 'Sends confirmation reply', sub: 'Automatic, customisable template' },
+  { id: 'reminder', section: 2, title: 'Reminder email sends', sub: 'One day before the booking date' },
+  { id: 'arrive', section: 3, title: 'Customer arrives', sub: 'Booking marked as completed' },
+  { id: 'review', section: 3, title: 'Scans review QR code', sub: 'Leaves a Google review' },
+  { id: 'crm1', section: 4, title: 'Customer record created', sub: 'Name, contact, first booking saved' },
+  { id: 'crm2', section: 4, title: 'Returning customer recognised', sub: 'Full history pulls up automatically' },
+  { id: 'crm3', section: 4, title: 'Every message logged', sub: 'One clean thread per customer' },
+  { id: 'crm4', section: 4, title: 'One system, not three', sub: 'Replaces WhatsApp, email, and memory' }
+];
+
+const palette = {
+  rose:  { bg:'#FBEFF1', border:'#D9A0AC', title:'#6B2638', sub:'#9C4A5C' },
+  gold:  { bg:'#FAF1E2', border:'#D4A574', title:'#5C4218', sub:'#8B6D2F' },
+  plum:  { bg:'#F4EBEF', border:'#B98FA3', title:'#52283D', sub:'#7D4D63' },
+  deep:  { bg:'#EFE3E0', border:'#B97D74', title:'#4A241D', sub:'#7A4036' }
+};
+
+let notes = {};
+
+async function loadNotes() {
+  try {
+    const result = await window.storage.get('lla-journey-notes-branded');
+    if (result && result.value) {
+      notes = JSON.parse(result.value);
+    }
+  } catch(e) {
+    notes = {};
+  }
+  render();
+}
+
+async function saveNotes() {
+  try {
+    await window.storage.set('lla-journey-notes-branded', JSON.stringify(notes));
+  } catch(e) {}
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  let lastSection = -1;
+
+  steps.forEach((step, i) => {
+    const c = palette[sections[step.section].color];
+
+    if (step.section !== lastSection) {
+      lastSection = step.section;
+      const sectionHeader = document.createElement('div');
+      sectionHeader.style.margin = i === 0 ? '0 0 10px' : '20px 0 10px';
+      sectionHeader.innerHTML = `<div style="font-family:Georgia,serif; font-size:13px; letter-spacing:0.08em; color:#8B3A52; border-bottom:1px solid #E8C7CE; padding-bottom:6px;">${sections[step.section].label}</div>`;
+      board.appendChild(sectionHeader);
+    }
+
+    const wrap = document.createElement('div');
+    wrap.style.marginBottom = '4px';
+
+    const hasNote = notes[step.id] && notes[step.id].trim().length > 0;
+    const card = document.createElement('div');
+    card.style.background = c.bg;
+    card.style.border = '0.5px solid ' + c.border;
+    card.style.borderRadius = '14px';
+    card.style.padding = '13px 16px';
+    card.style.cursor = 'pointer';
+
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <div>
+          <div style="font-size:14px; font-weight:500; color:${c.title}; font-family:Georgia,serif;">${step.title}</div>
+          <div style="font-size:12px; color:${c.sub}; margin-top:3px;">${step.sub}</div>
+        </div>
+        <i class="ti ${hasNote ? 'ti-message-2-filled' : 'ti-message-2'}" style="font-size:17px; color:${c.sub}; flex-shrink:0;" aria-hidden="true"></i>
+      </div>
+      ${hasNote ? `<div style="margin-top:9px; padding-top:9px; border-top:0.5px solid ${c.border}; font-size:12.5px; color:${c.title}; font-weight:500;">${escapeHtml(notes[step.id])}</div>` : ''}
+    `;
+
+    card.onclick = () => openEditor(step.id, step.title, c);
+    wrap.appendChild(card);
+
+    const isLastInSection = i === steps.length - 1 || steps[i+1].section !== step.section;
+    if (!isLastInSection) {
+      const arrow = document.createElement('div');
+      arrow.style.display = 'flex';
+      arrow.style.justifyContent = 'center';
+      arrow.style.padding = '3px 0';
+      arrow.innerHTML = '<i class="ti ti-arrow-down" style="font-size:15px; color:#C9A4AD;" aria-hidden="true"></i>';
+      wrap.appendChild(arrow);
+    }
+
+    board.appendChild(wrap);
+  });
+}
+
+let activeEditor = null;
+
+function openEditor(stepId, title, c) {
+  closeEditor();
+  const board = document.getElementById('board');
+  const allChildren = Array.from(board.children);
+  const stepIdx = steps.findIndex(s => s.id === stepId);
+  let targetWrap = null;
+  let count = 0;
+  for (const child of allChildren) {
+    if (child.querySelector && child.querySelector('[style*="cursor:pointer"], div[style*="cursor: pointer"]')) {}
+  }
+  const wraps = allChildren.filter(c => c.children[0] && c.children[0].style && c.children[0].style.cursor === 'pointer');
+  targetWrap = wraps[stepIdx];
+
+  const editor = document.createElement('div');
+  editor.style.marginTop = '8px';
+  editor.style.padding = '12px';
+  editor.style.background = '#FFFDFB';
+  editor.style.border = '0.5px solid ' + c.border;
+  editor.style.borderRadius = '10px';
+
+  editor.innerHTML = `
+    <div style="font-size:12px; color:${c.sub}; margin-bottom:6px; font-family:Georgia,serif;">Comment or suggested change for "${title}"</div>
+    <textarea id="editor-textarea" style="width:100%; min-height:70px; resize:vertical; font-family:var(--font-sans); font-size:13px; padding:8px; border:0.5px solid ${c.border}; border-radius:8px; box-sizing:border-box;">${notes[stepId] ? escapeHtml(notes[stepId]) : ''}</textarea>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button id="save-note-btn" style="font-size:12px; padding:6px 12px; background:#8B3A52; color:#F5E6D3; border:none; border-radius:8px;">Save note</button>
+      <button id="delete-note-btn" style="font-size:12px; padding:6px 12px; background:transparent; border:0.5px solid ${c.border}; color:${c.title}; border-radius:8px;">Remove note</button>
+    </div>
+  `;
+  targetWrap.appendChild(editor);
+  activeEditor = { stepId, el: editor };
+
+  document.getElementById('editor-textarea').focus();
+  document.getElementById('save-note-btn').onclick = (e) => {
+    e.stopPropagation();
+    const val = document.getElementById('editor-textarea').value;
+    notes[stepId] = val;
+    saveNotes();
+    closeEditor();
+    render();
+  };
+  document.getElementById('delete-note-btn').onclick = (e) => {
+    e.stopPropagation();
+    delete notes[stepId];
+    saveNotes();
+    closeEditor();
+    render();
+  };
+  editor.onclick = (e) => e.stopPropagation();
+}
+
+function closeEditor() {
+  if (activeEditor && activeEditor.el.parentNode) {
+    activeEditor.el.parentNode.removeChild(activeEditor.el);
+  }
+  activeEditor = null;
+}
+
+function exportNotes() {
+  const entries = Object.entries(notes).filter(([k,v]) => v && v.trim().length > 0);
+  if (entries.length === 0) {
+    sendPrompt('There are no comments added to the journey map yet.');
+    return;
+  }
+  let summary = 'Here are the comments left on the Lush Lash Atelier journey map:\n\n';
+  entries.forEach(([id, note]) => {
+    const step = steps.find(s => s.id === id);
+    summary += `On "${step.title}": ${note}\n\n`;
+  });
+  sendPrompt(summary);
+}
+
+function clearAllNotes() {
+  notes = {};
+  saveNotes();
+  render();
+}
+
+loadNotes();
+</script>
